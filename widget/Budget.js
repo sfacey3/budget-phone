@@ -133,6 +133,7 @@ async function menu() {
   let has = false; try { has = Keychain.contains(KEY); } catch (e) { /* treated as not set up */ }
   let v = has ? null : await setup(); if (!has && !v) return;
   if (!v || !v.d) v = await load();
+  if (v.setup) { const x = await setup(); if (!x) return; v = x.d ? x : await load(); }   // the saved code was refused: ask for a new one
   for (;;) {
     const n = await pick('Budget widget', v.note || 'Up to date', SIZES.map((s) => s[0]).concat(['Check special cases', 'Change setup code', 'Disconnect']));
     if (n < 0) return;

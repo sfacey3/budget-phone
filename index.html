@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#FAF7F2">
+<meta name="color-scheme" content="only light">
+<meta name="format-detection" content="telephone=no, date=no, address=no, email=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Budget">
+<title>spending journal</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+
+<main id="pair" class="wrap" hidden>
+  <h1>spending journal</h1>
+  <p class="lead">Paste your setup code to connect this phone. You only do this once.</p>
+  <form id="pair-form" novalidate>
+    <label for="pair-code">Setup code</label>
+    <input id="pair-code" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+    <p id="pair-msg" class="form-msg" role="alert"></p>
+    <button id="pair-go" class="btn" type="submit">Connect</button>
+  </form>
+</main>
+
+<main id="app" class="wrap" hidden>
+  <header>
+    <h1>spending journal</h1>
+    <button id="sync" class="sync" type="button" aria-live="polite">loading…</button>
+  </header>
+
+  <div class="period" role="group" aria-label="Period">
+    <button type="button" id="p-this" aria-pressed="true">this pay period</button>
+    <button type="button" id="p-last" aria-pressed="false">last pay period</button>
+    <select id="p-month" aria-label="Pick a calendar month"><option value="">pick a calendar month</option></select>
+  </div>
+
+  <section class="card edge-tan" aria-labelledby="l-bal">
+    <h2 class="label" id="l-bal">Sagicor account balance</h2>
+    <p class="big"><span class="sym">JMD $</span> <span id="balance" class="ph">000,000</span></p>
+    <p class="sub">/ USD $<span id="balance-usd">–</span></p>
+  </section>
+
+  <section class="plain" aria-labelledby="l-total">
+    <h2 class="label" id="l-total">total spent</h2>
+    <p class="big"><span class="sym">JMD $</span> <span id="total" class="ph">000,000</span></p>
+    <p class="sub">/ USD $<span id="total-usd">–</span></p>
+    <p class="sub" id="total-sub">&nbsp;</p>
+  </section>
+
+  <section class="card edge-coffee" aria-labelledby="l-bud">
+    <h2 class="label" id="l-bud">Budget remaining</h2>
+    <p class="big"><span class="sym">JMD $</span> <span id="remaining" class="ph">000,000</span></p>
+    <p class="sub">Spent: <b id="spent">–</b> out of <button type="button" id="limit" class="linkish" aria-label="Edit budget limit">–</button></p>
+    <p class="note" id="leisure">leisure = Dining · Entertainment/Shopping · Fees (all cards)</p>
+    <div class="bar" id="bud-bar" role="img" aria-label="Budget used"><i id="bud-fill"></i></div>
+    <p class="over" id="over" hidden></p>
+  </section>
+
+  <div class="search">
+    <input id="search" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="search by merchant, category, or amount…" aria-label="Search by merchant, category, or amount">
+    <button type="button" id="search-clear" aria-label="Clear search" hidden>✕</button>
+  </div>
+  <div class="pills" id="cards" role="group" aria-label="Card"></div>
+
+  <section aria-labelledby="l-cat">
+    <h2 class="title" id="l-cat">by category <span id="cat-period"></span></h2>
+    <div id="cats"></div>
+  </section>
+
+  <section aria-labelledby="l-tx" id="tx-sec">
+    <h2 class="title" id="l-tx">transactions</h2>
+    <button type="button" id="cat-clear" class="linkish clearcat" hidden></button>
+    <div id="list"></div>
+    <button type="button" id="more" class="btn quiet" hidden></button>
+  </section>
+
+  <footer><button type="button" id="disconnect" class="linkish">Disconnect this phone</button></footer>
+</main>
+
+<button type="button" id="add" class="fab" aria-label="Add a transaction" hidden>+</button>
+
+<dialog id="d-edit" aria-labelledby="e-title">
+  <form id="f-edit" novalidate>
+    <h2 id="e-title" class="title" tabindex="-1" autofocus>edit transaction</h2>
+    <p class="facts" id="e-facts"></p>
+    <label for="e-merchant">Merchant</label><input id="e-merchant" type="text" autocomplete="off" autocorrect="off" spellcheck="false">
+    <label for="e-date">Date</label><input id="e-date" type="date">
+    <label for="e-cat">Category</label><select id="e-cat"></select>
+    <p class="form-msg" role="alert"></p>
+    <div class="row"><button type="button" class="btn quiet" data-close>Cancel</button><button type="submit" class="btn">Save</button></div>
+  </form>
+</dialog>
+
+<dialog id="d-add" aria-labelledby="a-title">
+  <form id="f-add" novalidate>
+    <h2 id="a-title" class="title" tabindex="-1" autofocus>add a transaction</h2>
+    <label for="a-date">Date</label><input id="a-date" type="date">
+    <label for="a-merchant">Merchant</label><input id="a-merchant" type="text" autocomplete="off">
+    <div class="row">
+      <div><label for="a-amount">Amount</label><input id="a-amount" type="text" inputmode="decimal" autocomplete="off"></div>
+      <div><label for="a-cur">Currency</label><select id="a-cur"><option>JMD</option><option>USD</option></select></div>
+    </div>
+    <label for="a-bank">Card</label><select id="a-bank"></select>
+    <label for="a-cat">Category</label><select id="a-cat"></select>
+    <p class="form-msg" role="alert"></p>
+    <div class="row"><button type="button" class="btn quiet" data-close>Cancel</button><button type="submit" class="btn">Add</button></div>
+  </form>
+</dialog>
+
+<dialog id="d-limit" aria-labelledby="b-title">
+  <form id="f-limit" novalidate>
+    <h2 id="b-title" class="title" tabindex="-1" autofocus>budget limit</h2>
+    <label for="b-val">Limit in JMD</label><input id="b-val" type="text" inputmode="decimal" autocomplete="off">
+    <p class="form-msg" role="alert"></p>
+    <div class="row"><button type="button" class="btn quiet" data-close>Cancel</button><button type="submit" class="btn">Save</button></div>
+  </form>
+</dialog>
+
+<dialog id="d-out" aria-labelledby="o-title">
+  <form id="f-out" novalidate>
+    <h2 id="o-title" class="title" tabindex="-1" autofocus>disconnect this phone?</h2>
+    <p class="facts">This removes the key and the saved numbers from this phone. Your sheet isn't touched. You'll need a setup code to connect again.</p>
+    <div class="row"><button type="button" class="btn quiet" data-close>Cancel</button><button type="submit" class="btn">Disconnect</button></div>
+  </form>
+</dialog>
+
+<div id="toast" role="status"></div>
+<noscript>This app needs JavaScript.</noscript>
+<script src="engine.js"></script>
+<script src="icons.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

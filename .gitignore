@@ -1,0 +1,14 @@
+main/
+.clasp.json
+.clasprc.json
+*.xlsx
+.env
+BUDGET_PHONE_APP_BRIEF.md
+*BUDGET_PHONE_APP_BRIEF.md
+node_modules/
+api/Setup.gs
+budget-private/
+*.json.private
+full.json
+test-keys.json
+api-url.txt

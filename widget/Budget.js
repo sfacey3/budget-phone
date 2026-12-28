@@ -125,14 +125,14 @@ async function setup() {
     const r = await ask(code, 'summary');
     if (!r.ok) { await tell('Not connected', r.error === 'auth' ? 'That code no longer works. Make a new one.' : "Couldn't reach your budget. Check your connection and try again."); continue; }
     if ((await ask(code, 'setLimit', { value: 0 })).error !== 'read_only') { await tell('Wrong code', "That is the app's code, which can make changes. Use the widget's code."); continue; }   // 0 is always refused, so nothing changes
-    Keychain.set(KEY, a.textFieldValue(0).replace(/\s/g, '')); save(Object.assign({ got: Date.now() }, r)); await tell('Connected', 'Now you can add the widget to your Home Screen or Lock Screen.'); return true;
+    Keychain.set(KEY, a.textFieldValue(0).replace(/\s/g, '')); save(Object.assign({ got: Date.now() }, r)); await tell('Connected', 'Now you can add the widget to your Home Screen or Lock Screen.'); return { d: saved(), note: '' };
   }
 }
 const SAMPLE = { got: Date.now(), periodStart: '2026-12-19', balance: 300000, totalSpent: 88000, budget: { limit: 150000, spent: 168250, remaining: -18250, over: true, pct: 100 }, chart: [{ category: 'Dining', jmd: 40250 }, { category: 'Bills', jmd: 20000 }], recent: [{ date: '2026-12-20', merchant: 'EXAMPLE SHOP', amount: 1500, currency: 'JMD' }] };
 async function menu() {
   let has = false; try { has = Keychain.contains(KEY); } catch (e) { /* treated as not set up */ }
-  if (!has && !(await setup())) return;
-  let v = await load();
+  let v = has ? null : await setup(); if (!has && !v) return;
+  if (!v || !v.d) v = await load();
   for (;;) {
     const n = await pick('Budget widget', v.note || 'Up to date', SIZES.map((s) => s[0]).concat(['Check special cases', 'Change setup code', 'Disconnect']));
     if (n < 0) return;
@@ -142,7 +142,7 @@ async function menu() {
       const old = Object.assign({}, v.d || SAMPLE), x = k === 0 ? { d: SAMPLE, note: '' } : k === 1 ? { d: old, note: 'as of ' + clock(new Date(old.got)) } : k === 2 ? { d: old, note: 'open to update' } : { d: null, note: 'tap to set up', setup: true };
       const s = await pick('Which size?', '', SIZES.map((z) => z[0])); if (s >= 0) await build(SIZES[s][1], x)[SIZES[s][2]](); continue;
     }
-    if (n === SIZES.length + 1) { if (await setup()) v = await load(); continue; }
+    if (n === SIZES.length + 1) { const x = await setup(); if (x) v = x.d ? x : await load(); continue; }
     try { Keychain.remove(KEY); } catch (e) { /* already gone */ } forget(); await tell('Disconnected', 'The code and saved numbers are gone from this phone.'); return;
   }
 }
